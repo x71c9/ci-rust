@@ -153,6 +153,23 @@ jobs:
           repository: x71c9/${{ inputs.binary_name }}
           ref: ${{ inputs.version }}
           token: ${{ secrets.BYPASS_BRANCH_RULE_PAT }}
+          fetch-depth: 0
+
+      - name: Checkout ci-rust
+        uses: actions/checkout@v5
+        with:
+          repository: x71c9/ci-rust
+          ref: master
+          path: .ci-rust
+
+      - name: Generate release notes
+        run: |
+          prev=$(gh api repos/x71c9/${{ inputs.binary_name }}/releases/latest --jq .tag_name 2>/dev/null || true)
+          echo "Previous release: ${prev:-none}"
+          .ci-rust/scripts/release-notes.sh "${{ inputs.version }}" "$prev" "x71c9/${{ inputs.binary_name }}" > RELEASE_NOTES.md
+          cat RELEASE_NOTES.md
+        env:
+          GH_TOKEN: ${{ secrets.BYPASS_BRANCH_RULE_PAT }}
 
       - name: Download all artifacts
         uses: actions/download-artifact@v7
@@ -166,6 +183,7 @@ jobs:
           repository: x71c9/${{ inputs.binary_name }}
           tag_name: ${{ inputs.version }}
           files: bin/**
+          body_path: RELEASE_NOTES.md
           token: ${{ secrets.BYPASS_BRANCH_RULE_PAT }}
           draft: false
           prerelease: false
