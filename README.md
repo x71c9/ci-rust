@@ -19,7 +19,7 @@ Both jobs must be green before a merge is allowed (enforced via branch protectio
 
 ### `release-on-merge.yml`
 
-Triggered when a PR is merged to `master`. Determines the semver bump from the PR title (`feat!` → major, `feat` → minor, everything else → patch), runs `cargo release`, publishes to [crates.io](https://crates.io), creates a git tag, then fans out to `build-release.yml`.
+Triggered when a PR is merged to `master`. Determines the semver bump from the PR title, with or without a scope (`type!` → major, `feat` → minor, everything else → patch), runs `cargo release`, publishes to [crates.io](https://crates.io), creates a git tag, then fans out to `build-release.yml`.
 
 ### `build-release.yml`
 
