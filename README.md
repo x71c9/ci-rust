@@ -77,6 +77,7 @@ pkgdesc     = "Short description of the tool"
 # Optional
 # aur_depends           = "'glibc'"        # AUR depends=(); default 'glibc'
 # nur_build_inputs      = ""               # nixpkgs attrs for buildInputs, e.g. "xorg.libxcb"
+# nur_native_build_inputs = ""             # nixpkgs attrs for nativeBuildInputs, e.g. "pkg-config"
 # nur_description       = ""               # NUR meta.description; defaults to pkgdesc
 # has_shell_completions = "true"           # binary exposes `<binary> <completion_subcommand> <shell>`
 # completion_subcommand = "completion"     # default

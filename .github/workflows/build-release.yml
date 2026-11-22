@@ -20,6 +20,10 @@ on:
         required: false
         type: string
         default: ""
+      nur_native_build_inputs:
+        required: false
+        type: string
+        default: ""
       nur_description:
         required: false
         type: string
@@ -199,6 +203,7 @@ jobs:
       pkgdesc: ${{ inputs.pkgdesc }}
       aur_depends: ${{ inputs.aur_depends }}
       nur_build_inputs: ${{ inputs.nur_build_inputs }}
+      nur_native_build_inputs: ${{ inputs.nur_native_build_inputs }}
       nur_description: ${{ inputs.nur_description }}
       has_shell_completions: ${{ inputs.has_shell_completions }}
       completion_subcommand: ${{ inputs.completion_subcommand }}

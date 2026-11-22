@@ -20,6 +20,10 @@ on:
         required: false
         type: string
         default: ""
+      nur_native_build_inputs:
+        required: false
+        type: string
+        default: ""
       nur_description:
         required: false
         type: string
@@ -281,6 +285,8 @@ jobs:
           path: nur-packages
 
       - name: Bootstrap or update NUR package
+        env:
+          NUR_NATIVE_BUILD_INPUTS: ${{ inputs.nur_native_build_inputs }}
         run: |
           BINARY_NAME="${{ inputs.binary_name }}"
           version="${{ inputs.version }}"
@@ -316,22 +322,19 @@ jobs:
 
           # Build the function arguments line
           # For nested attrs like "xorg.libxcb", only the top-level name goes in the args
-          if [ -n "$NUR_BUILD_INPUTS" ]; then
-            FUNC_ARGS_PKGS=$(echo "$NUR_BUILD_INPUTS" | tr ' ' '\n' | sed 's/\..*//' | sort -u | tr '\n' ' ' | sed 's/  */ /g; s/^ //; s/ $//; s/ /, /g')
-          fi
-          if [ -n "$NUR_BUILD_INPUTS" ] && [ "$HAS_COMPLETIONS" = "true" ]; then
-            FUNC_ARGS="{ lib, rustPlatform, fetchFromGitHub, installShellFiles, ${FUNC_ARGS_PKGS} }:"
-          elif [ -n "$NUR_BUILD_INPUTS" ]; then
-            FUNC_ARGS="{ lib, rustPlatform, fetchFromGitHub, ${FUNC_ARGS_PKGS} }:"
-          elif [ "$HAS_COMPLETIONS" = "true" ]; then
-            FUNC_ARGS="{ lib, rustPlatform, fetchFromGitHub, installShellFiles }:"
-          else
-            FUNC_ARGS="{ lib, rustPlatform, fetchFromGitHub }:"
-          fi
+          ARG_INPUTS="${NUR_BUILD_INPUTS} ${NUR_NATIVE_BUILD_INPUTS}"
+          FUNC_ARGS_PKGS=$(echo "$ARG_INPUTS" | tr ' ' '\n' | sed 's/\..*//' | sort -u | tr '\n' ' ' | sed 's/  */ /g; s/^ //; s/ $//; s/ /, /g')
+          FUNC_ARGS="{ lib, rustPlatform, fetchFromGitHub"
+          [ "$HAS_COMPLETIONS" = "true" ] && FUNC_ARGS+=", installShellFiles"
+          [ -n "$FUNC_ARGS_PKGS" ] && FUNC_ARGS+=", ${FUNC_ARGS_PKGS}"
+          FUNC_ARGS+=" }:"
 
           # Build optional nativeBuildInputs line
-          if [ "$HAS_COMPLETIONS" = "true" ]; then
-            NATIVE_BUILD_INPUTS="  nativeBuildInputs = [ installShellFiles ];"
+          NATIVE_PKGS="$NUR_NATIVE_BUILD_INPUTS"
+          [ "$HAS_COMPLETIONS" = "true" ] && NATIVE_PKGS="installShellFiles ${NATIVE_PKGS}"
+          NATIVE_PKGS=$(echo "$NATIVE_PKGS" | tr '\n' ' ' | sed 's/  */ /g; s/^ //; s/ $//')
+          if [ -n "$NATIVE_PKGS" ]; then
+            NATIVE_BUILD_INPUTS="  nativeBuildInputs = [ ${NATIVE_PKGS} ];"
           else
             NATIVE_BUILD_INPUTS=""
           fi

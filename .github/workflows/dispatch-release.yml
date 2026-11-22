@@ -18,6 +18,7 @@ jobs:
       pkgdesc:              ${{ steps.config.outputs.pkgdesc }}
       aur_depends:          ${{ steps.config.outputs.aur_depends }}
       nur_build_inputs:     ${{ steps.config.outputs.nur_build_inputs }}
+      nur_native_build_inputs: ${{ steps.config.outputs.nur_native_build_inputs }}
       nur_description:      ${{ steps.config.outputs.nur_description }}
       has_shell_completions: ${{ steps.config.outputs.has_shell_completions }}
       completion_subcommand: ${{ steps.config.outputs.completion_subcommand }}
@@ -49,6 +50,7 @@ jobs:
           aur_depends=$(read_field aur_depends)
           [ -z "$aur_depends" ] && aur_depends="'glibc'"
           nur_build_inputs=$(read_field nur_build_inputs)
+          nur_native_build_inputs=$(read_field nur_native_build_inputs)
           nur_description=$(read_field nur_description)
           has_shell_completions=$(read_field has_shell_completions)
           [ -z "$has_shell_completions" ] && has_shell_completions="false"
@@ -64,6 +66,7 @@ jobs:
           echo "pkgdesc=${pkgdesc}"                   >> $GITHUB_OUTPUT
           echo "aur_depends=${aur_depends}"           >> $GITHUB_OUTPUT
           echo "nur_build_inputs=${nur_build_inputs}" >> $GITHUB_OUTPUT
+          echo "nur_native_build_inputs=${nur_native_build_inputs}" >> $GITHUB_OUTPUT
           echo "nur_description=${nur_description}"   >> $GITHUB_OUTPUT
           echo "has_shell_completions=${has_shell_completions}" >> $GITHUB_OUTPUT
           echo "completion_subcommand=${completion_subcommand}" >> $GITHUB_OUTPUT
@@ -133,6 +136,7 @@ jobs:
       pkgdesc:               ${{ needs.auto-release.outputs.pkgdesc }}
       aur_depends:           ${{ needs.auto-release.outputs.aur_depends }}
       nur_build_inputs:      ${{ needs.auto-release.outputs.nur_build_inputs }}
+      nur_native_build_inputs: ${{ needs.auto-release.outputs.nur_native_build_inputs }}
       nur_description:       ${{ needs.auto-release.outputs.nur_description }}
       has_shell_completions: ${{ fromJSON(needs.auto-release.outputs.has_shell_completions) }}
       completion_subcommand: ${{ needs.auto-release.outputs.completion_subcommand }}
