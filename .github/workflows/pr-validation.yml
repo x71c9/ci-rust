@@ -15,8 +15,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Validate PR title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
-          PR_TITLE="${{ github.event.pull_request.title }}"
           echo "Validating PR title: $PR_TITLE"
 
           if echo "$PR_TITLE" | grep -qE "^(feat|fix|docs|style|refactor|perf|test|chore|security)(\(.+\))?\!?:.+"; then
@@ -53,7 +54,11 @@ jobs:
 
       - name: Install system dependencies
         if: steps.config.outputs.extra_apt_packages != ''
-        run: sudo apt-get update && sudo apt-get install -y ${{ steps.config.outputs.extra_apt_packages }}
+        env:
+          APT_PACKAGES: ${{ steps.config.outputs.extra_apt_packages }}
+        run: |
+          read -ra packages <<< "$APT_PACKAGES"
+          sudo apt-get update && sudo apt-get install -y -- "${packages[@]}"
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable

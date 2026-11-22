@@ -74,7 +74,11 @@ jobs:
 
       - name: Install system dependencies
         if: steps.config.outputs.extra_apt_packages != ''
-        run: sudo apt-get update && sudo apt-get install -y ${{ steps.config.outputs.extra_apt_packages }}
+        env:
+          APT_PACKAGES: ${{ steps.config.outputs.extra_apt_packages }}
+        run: |
+          read -ra packages <<< "$APT_PACKAGES"
+          sudo apt-get update && sudo apt-get install -y -- "${packages[@]}"
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
@@ -83,15 +87,18 @@ jobs:
         run: cargo install cargo-release
 
       - name: Configure Git
+        env:
+          REPO: ${{ github.event.client_payload.repo }}
+          PAT: ${{ secrets.BYPASS_BRANCH_RULE_PAT }}
         run: |
           git config user.name "x71c9"
           git config user.email "108585118+x71c9@users.noreply.github.com"
-          git remote set-url origin "https://x71c9:${{ secrets.BYPASS_BRANCH_RULE_PAT }}@github.com/x71c9/${{ github.event.client_payload.repo }}.git"
+          git remote set-url origin "https://x71c9:${PAT}@github.com/x71c9/${REPO}.git"
 
       - name: Determine bump type and release
         id: release
         run: |
-          COMMIT_MSG="${{ github.event.client_payload.pr_title }}"
+          COMMIT_MSG="$PR_TITLE"
           echo "PR title: $COMMIT_MSG"
 
           BUMP_TYPE="patch"
@@ -116,6 +123,7 @@ jobs:
           echo "should_release=true"       >> $GITHUB_OUTPUT
           echo "New version: v$NEW_VERSION"
         env:
+          PR_TITLE: ${{ github.event.client_payload.pr_title }}
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
 
   trigger-build:
