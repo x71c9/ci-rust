@@ -40,6 +40,10 @@ on:
         required: false
         type: string
         default: ""
+      systemd_user_unit:
+        required: false
+        type: string
+        default: ""
     secrets:
       BYPASS_BRANCH_RULE_PAT:
         required: true
@@ -115,6 +119,17 @@ jobs:
           for alias in ${BIN_ALIASES}; do
             EXTRA_PKG_LINES+=$'\n'"  ln -s ${BINARY_NAME} \"\$pkgdir/usr/bin/${alias}\""
           done
+
+          # Optional systemd user unit, installed from the source tree. The tag must
+          # contain the file, otherwise the published PKGBUILD would fail to build.
+          SYSTEMD_USER_UNIT="${{ inputs.systemd_user_unit }}"
+          if [ -n "$SYSTEMD_USER_UNIT" ]; then
+            if ! tar -tzf "v${version}" "${BINARY_NAME}-${version}/${SYSTEMD_USER_UNIT}" >/dev/null 2>&1; then
+              echo "systemd_user_unit '${SYSTEMD_USER_UNIT}' not found in tag v${version}"
+              exit 1
+            fi
+            EXTRA_PKG_LINES+=$'\n'"  install -Dm644 \"${SYSTEMD_USER_UNIT}\" \"\$pkgdir/usr/lib/systemd/user/$(basename "$SYSTEMD_USER_UNIT")\""
+          fi
 
           cat > PKGBUILD <<EOF
           pkgname=${BINARY_NAME}
@@ -227,6 +242,24 @@ jobs:
             EXTRA_PKG_LINES+=$'\n'"  ln -s ${BINARY_NAME} \"\$pkgdir/usr/bin/${alias}\""
           done
 
+          # Optional systemd user unit. The release tarballs hold only the binary,
+          # so the unit is an architecture-independent source fetched from the tag.
+          SYSTEMD_USER_UNIT="${{ inputs.systemd_user_unit }}"
+          UNIT_SOURCE_LINES=""
+          if [ -n "$SYSTEMD_USER_UNIT" ]; then
+            UNIT_NAME=$(basename "$SYSTEMD_USER_UNIT")
+            UNIT_SRC="${BINARY_NAME}-\$pkgver-${UNIT_NAME}"
+            if ! curl -fsSL -o "$UNIT_NAME" "https://raw.githubusercontent.com/x71c9/${BINARY_NAME}/v${version}/${SYSTEMD_USER_UNIT}"; then
+              echo "systemd_user_unit '${SYSTEMD_USER_UNIT}' not found in tag v${version}"
+              exit 1
+            fi
+            sha256sum_unit=$(sha256sum "$UNIT_NAME" | awk '{print $1}')
+            rm -f "$UNIT_NAME"
+            UNIT_SOURCE_LINES=$'\n\n'"source=(\"${UNIT_SRC}::https://raw.githubusercontent.com/x71c9/${BINARY_NAME}/v\$pkgver/${SYSTEMD_USER_UNIT}\")"
+            UNIT_SOURCE_LINES+=$'\n'"sha256sums=(\"${sha256sum_unit}\")"
+            EXTRA_PKG_LINES+=$'\n'"  install -Dm644 \"${UNIT_SRC}\" \"\$pkgdir/usr/lib/systemd/user/${UNIT_NAME}\""
+          fi
+
           cat > PKGBUILD <<EOF
           pkgname=${BINARY_NAME}-bin
           pkgver=${version}
@@ -237,7 +270,7 @@ jobs:
           license=('MIT')
           depends=(${{ inputs.aur_depends }})
           provides=('${BINARY_NAME}')
-          conflicts=('${BINARY_NAME}')
+          conflicts=('${BINARY_NAME}')${UNIT_SOURCE_LINES}
 
           source_x86_64=("${BINARY_NAME}-x86_64-\$pkgver.tar.gz::https://github.com/x71c9/${BINARY_NAME}/releases/download/v\$pkgver/${BINARY_NAME}-x86_64-unknown-linux-gnu.tar.gz")
           source_aarch64=("${BINARY_NAME}-aarch64-\$pkgver.tar.gz::https://github.com/x71c9/${BINARY_NAME}/releases/download/v\$pkgver/${BINARY_NAME}-aarch64-unknown-linux-gnu.tar.gz")
