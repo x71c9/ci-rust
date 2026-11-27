@@ -44,6 +44,10 @@ on:
         required: false
         type: string
         default: ""
+      homebrew_caveats:
+        required: false
+        type: string
+        default: ""
     secrets:
       BYPASS_BRANCH_RULE_PAT:
         required: true
@@ -465,6 +469,9 @@ jobs:
           token: ${{ secrets.HOMEBREW_PAT }}
 
       - name: Bootstrap or update formula
+        env:
+          # Passed through the environment: the text is free-form
+          HOMEBREW_CAVEATS: ${{ inputs.homebrew_caveats }}
         run: |
           BINARY_NAME="${{ inputs.binary_name }}"
           version="${{ inputs.version }}"
@@ -513,6 +520,18 @@ jobs:
             done
           fi
 
+          # Optional caveats, shown by brew after install and by `brew info`:
+          # a literal \n in the text starts a new line. A non-interpolating
+          # heredoc keeps the text as is in Ruby
+          CAVEATS_BLOCK=""
+          if [ -n "$HOMEBREW_CAVEATS" ]; then
+            CAVEATS_BLOCK=$'\n\n'"  def caveats"$'\n'"    <<~'CAVEATS'"
+            while IFS= read -r line; do
+              CAVEATS_BLOCK+=$'\n'"      ${line}"
+            done < <(printf '%s\n' "${HOMEBREW_CAVEATS//\\n/$'\n'}")
+            CAVEATS_BLOCK+=$'\n'"    CAVEATS"$'\n'"  end"
+          fi
+
           # Always regenerate the formula so template changes propagate
           mkdir -p Formula
           cat > "$FORMULA" <<EOF
@@ -530,7 +549,7 @@ jobs:
 
             def install
               bin.install "${BINARY_NAME}"${EXTRA_INSTALL_LINES}
-            end
+            end${CAVEATS_BLOCK}
 
             test do
               system "#{bin}/${BINARY_NAME}", "--version"

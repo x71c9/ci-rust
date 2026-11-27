@@ -48,6 +48,8 @@ When `has_shell_completions` is set, every target installs bash, zsh and fish co
 
 When `systemd_user_unit` is set, both AUR packages install that file from the release tag as `/usr/lib/systemd/user/<file name>`. The source package takes it from the source tarball; the binary package fetches it as a separate, architecture-independent source. The job fails before pushing if the tag does not contain the file. NUR and Homebrew packages do not install it.
 
+When `homebrew_caveats` is set, the Homebrew formula gets a `caveats` block with that text, shown by `brew install` and `brew info`; a literal `\n` in the value starts a new line. The text is written as is: Ruby interpolation and shell expansion do not apply. Without it the formula has no `caveats` block.
+
 ---
 
 ## Required secrets
@@ -85,6 +87,7 @@ pkgdesc     = "Short description of the tool"
 # completion_subcommand = "completion"     # default
 # bin_aliases           = "t tmps"         # extra command names installed as symlinks to the binary
 # systemd_user_unit     = ""               # repo path of a systemd user unit for the AUR packages, e.g. "contrib/my-tool.service"
+# homebrew_caveats      = ""               # text of the Homebrew formula caveats; `\n` starts a new line
 # extra_apt_packages    = ""               # apt packages for the Ubuntu build runners
 # macos_extra_brew      = ""               # e.g. "--cask xquartz"
 # macos_extra_env       = ""               # e.g. "LIBRARY_PATH=/opt/X11/lib PKG_CONFIG_PATH=/opt/X11/lib/pkgconfig"
