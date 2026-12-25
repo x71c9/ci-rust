@@ -421,7 +421,7 @@ jobs:
                 done
               fi
               for alias in ${BIN_ALIASES}; do
-                echo "    ln -s \$out/bin/${BINARY_NAME} \$out/bin/${alias}"
+                echo "    ln -sf \$out/bin/${BINARY_NAME} \$out/bin/${alias}"
               done
               echo "  ${Q};"
               echo ""
